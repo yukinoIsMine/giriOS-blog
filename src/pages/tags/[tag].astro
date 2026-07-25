@@ -1,0 +1,81 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { getAllTags, getPostsByTag } from '../../utils/posts';
+import { formatMonthYear } from '../../utils/format';
+import { langOf } from '../../utils/lang';
+
+export async function getStaticPaths() {
+  const tags = await getAllTags();
+  return Promise.all(
+    tags.map(async ({ name }) => ({
+      params: { tag: name },
+      props: { tag: name, posts: await getPostsByTag(name) },
+    })),
+  );
+}
+
+const { tag, posts } = Astro.props;
+const allTags = await getAllTags();
+
+const blurbs: Record<string, string> = {
+  performance: 'Latency, throughput, and the discipline of measuring before you tune.',
+  databases: 'Migrations, indexes, and living with the data you already have.',
+  distributed: 'Failure modes that only show up when the network gets involved.',
+  ops: 'The boring reliability work that keeps 3am quiet.',
+  testing: 'Which tests are insurance and which are tax.',
+};
+const blurb = blurbs[tag] ?? 'Selected write-ups filed under this tag.';
+---
+
+<BaseLayout
+  title={`#${tag} — trace`}
+  description={`Posts tagged #${tag}. ${blurb}`}
+>
+  <Header variant="inner" backHref="/" />
+
+  <main id="main" tabindex="-1">
+  <div class="tag-header">
+    <h1 class="page-title"><span class="hash">#</span>{tag}</h1>
+    <span class="count">{posts.length} {posts.length === 1 ? 'post' : 'posts'}</span>
+  </div>
+  <p class="tag-blurb">{blurb}</p>
+
+  <div class="surface all-tags">
+    <div class="label">All tags</div>
+    <div class="tag-cloud">
+      {
+        allTags.map((t) => (
+          <a
+            class="tag-pill"
+            href={`/tags/${t.name}/`}
+            data-active={t.name === tag ? 'true' : 'false'}
+          >
+            #{t.name} <span class="count">{t.count}</span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+
+  <div class="tag-post-list">
+    {
+      posts.map((post) => (
+        <a class="tag-row" href={`/posts/${post.id}/`}>
+          <div
+            class="body"
+            lang={post.data.lang ?? langOf(post.data.title, post.data.description)}
+          >
+            <h3>{post.data.title}</h3>
+            <p>{post.data.description}</p>
+          </div>
+          <span class="date">{formatMonthYear(post.data.pubDate)}</span>
+        </a>
+      ))
+    }
+  </div>
+  </main>
+
+  <Footer variant="index" />
+</BaseLayout>

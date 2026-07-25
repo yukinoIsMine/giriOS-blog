@@ -1,0 +1,36 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import { getAllTags } from '../utils/posts';
+
+const topTags = (await getAllTags())
+  .sort((a, b) => b.count - a.count)
+  .slice(0, 5);
+---
+
+<BaseLayout
+  title="404 — giriOS"
+  description="That page moved, or never existed."
+>
+  <Header variant="inner" backHref="/" />
+
+  <main id="main" class="notfound" tabindex="-1">
+    <div class="notfound-card">
+      <div class="big">404</div>
+      <h1>That page moved, or never existed.</h1>
+      <p>Links rot. Let's get you back to something real.</p>
+
+      <button type="button" class="pill-btn" data-search-open style="width:100%;justify-content:flex-start;padding:13px 16px;margin-bottom:18px;">
+        <span aria-hidden="true">⌕</span> Search the archive…
+      </button>
+
+      <div class="tag-cloud" style="justify-content:center;margin-bottom:18px;">
+        {topTags.map((t) => (
+          <a class="tag-pill" href={`/tags/${t.name}/`}>#{t.name}</a>
+        ))}
+      </div>
+
+      <a class="cta-btn" href="/">Back to all posts →</a>
+    </div>
+  </main>
+</BaseLayout>

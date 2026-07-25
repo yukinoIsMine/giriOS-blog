@@ -1,0 +1,33 @@
+---
+export interface Props {
+  /** 'index' shows the terminal prompt; 'post' shows the contact line. */
+  variant?: 'index' | 'post';
+}
+
+const { variant = 'index' } = Astro.props;
+
+const PORTFOLIO = 'https://dayrot.site';
+const GITHUB = 'https://github.com/yukinoIsMine';
+const CONTACT = 'dayrotisthebest@gmail.com';
+---
+
+<footer class="site-footer">
+  {
+    variant === 'post' ? (
+      <span class="foot-prompt" style="color:var(--ink-soft);">
+        Found this useful, or found a mistake?{' '}
+        <a href={`mailto:${CONTACT}`} style="color:var(--accent);text-decoration:none;">
+          {CONTACT}
+        </a>
+      </span>
+    ) : (
+      <span class="foot-prompt">giriOS $ blogs.dayrot.site</span>
+    )
+  }
+
+  <div class="spacer"></div>
+
+  <a class="foot-link" href={PORTFOLIO} rel="me">portfolio ↗</a>
+  <a class="foot-link" href={GITHUB} rel="me">github ↗</a>
+  {variant === 'index' && <a class="foot-link" href="/rss.xml">rss</a>}
+</footer>

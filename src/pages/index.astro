@@ -1,17 +1,60 @@
 ---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getPostsByYear } from '../utils/posts';
+import { formatMonthDay, readingTime } from '../utils/format';
+import { langOf } from '../utils/lang';
 
+const groups = await getPostsByYear();
 ---
 
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="viewport" content="width=device-width" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro</title>
-	</head>
-	<body>
-		<h1>Astro</h1>
-	</body>
-</html>
+<BaseLayout
+  title="giriOS — a technical blog"
+  description="Working notes on performance, databases, distributed systems and the decisions behind them. A searchable archive by one engineer."
+>
+  <Header variant="index" />
+
+  <main id="main" tabindex="-1">
+  {
+    groups.map(({ year, posts }) => (
+      <section class="year-group">
+        <div class="year-head">
+          <span class="label">
+            <span class="tilde">~/</span>posts/{year}
+          </span>
+          <span class="divider" aria-hidden="true" />
+          <span class="count">{posts.length} {posts.length === 1 ? 'entry' : 'entries'}</span>
+        </div>
+        <div class="entries">
+          {posts.map((post) => {
+            const href = `/posts/${post.id}/`;
+            return (
+              <a class="entry" href={href}>
+                <span class="date">{formatMonthDay(post.data.pubDate)}</span>
+                <span class="title" lang={post.data.lang ?? langOf(post.data.title)}>
+                  {post.data.title}
+                </span>
+                <span class="meta">
+                  {post.data.tags.slice(0, 2).map((tag) => (
+                    <span class="tag">#{tag}</span>
+                  ))}
+                  <span class="read">· {readingTime(post.body)}m</span>
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    ))
+  }
+
+  {groups.length === 0 && (
+    <p style="color:var(--ink-soft);font-family:var(--font-mono);padding:40px 0;">
+      No posts yet. <span class="cursor" aria-hidden="true"></span>
+    </p>
+  )}
+  </main>
+
+  <Footer variant="index" />
+</BaseLayout>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 460" font-family="ui-monospace, 'SF Mono', Menlo, monospace">
+  <rect width="1200" height="460" rx="10" fill="#0d1016" stroke="rgba(255,255,255,0.12)"/>
+  <rect x="0" y="0" width="6" height="460" fill="#5cd0e6"/>
+
+  <text x="40" y="52" fill="#586074" font-size="18">one token, two themes</text>
+  <line x1="40" y1="72" x2="1160" y2="72" stroke="rgba(255,255,255,0.10)"/>
+
+  <!-- the token in the middle -->
+  <rect x="470" y="180" width="260" height="90" rx="6" fill="#12161f" stroke="rgba(92,208,230,0.5)"/>
+  <text x="600" y="222" fill="#5cd0e6" font-size="18" text-anchor="middle">var(--accent)</text>
+  <text x="600" y="248" fill="#8a94a6" font-size="14" text-anchor="middle">used everywhere</text>
+
+  <!-- dark resolution -->
+  <rect x="40" y="150" width="360" height="160" rx="6" fill="#0d1016" stroke="rgba(255,255,255,0.14)"/>
+  <text x="70" y="188" fill="#8a94a6" font-size="15">:root  (dark)</text>
+  <circle cx="90" cy="238" r="22" fill="#5cd0e6"/>
+  <text x="130" y="232" fill="#d6dce8" font-size="17">#5cd0e6</text>
+  <text x="130" y="256" fill="#586074" font-size="14">cyan</text>
+
+  <!-- light resolution -->
+  <rect x="800" y="150" width="360" height="160" rx="6" fill="#f8f9fb" stroke="rgba(20,26,38,0.14)"/>
+  <text x="830" y="188" fill="#5a6472" font-size="15">[data-theme=light]</text>
+  <circle cx="850" cy="238" r="22" fill="#b8352e"/>
+  <text x="890" y="232" fill="#1a1e27" font-size="17">#b8352e</text>
+  <text x="890" y="256" fill="#8b93a2" font-size="14">red</text>
+
+  <!-- arrows out from token -->
+  <g stroke="#586074" stroke-width="2" fill="none" marker-end="url(#b)">
+    <line x1="468" y1="225" x2="404" y2="225"/>
+    <line x1="732" y1="225" x2="796" y2="225"/>
+  </g>
+  <defs>
+    <marker id="b" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#586074"/>
+    </marker>
+  </defs>
+
+  <text x="600" y="380" fill="#586074" font-size="16" text-anchor="middle">the toggle flips one attribute on &lt;html&gt;; every colour follows.</text>
+</svg>

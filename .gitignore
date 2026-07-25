@@ -22,3 +22,14 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+
+/docs
+/docs/*
+/design-reference
+/.claude
+/.vscode
+
+/PRD.md
+/README.md
+/AGENTS.md
+/CLAUDE.md

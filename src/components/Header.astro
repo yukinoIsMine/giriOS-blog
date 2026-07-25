@@ -1,0 +1,70 @@
+---
+export interface Props {
+  /** 'index' shows the wordmark; 'inner' shows a back link. */
+  variant?: 'index' | 'inner';
+  /** Show the reading-progress bar (post pages). */
+  progress?: boolean;
+  /** Where the back link points. */
+  backHref?: string;
+  backLabel?: string;
+}
+
+const {
+  variant = 'index',
+  progress = false,
+  backHref = '/',
+  backLabel = 'Back to index',
+} = Astro.props;
+---
+
+<header class="site-header">
+  {
+    variant === 'index' ? (
+      <a class="wordmark" href="/" aria-label="giriOS — home">
+        <span class="brand">giriOS</span>
+        <span class="path">~/posts</span>
+        <span class="prompt">$</span>
+        <span class="cursor" aria-hidden="true" />
+      </a>
+    ) : (
+      <a class="pill-btn" href={backHref} aria-label={backLabel}>
+        ←
+      </a>
+    )
+  }
+
+  <div class="spacer"></div>
+
+  {
+    progress && (
+      <span
+        class="reading-progress-wrap"
+        role="progressbar"
+        aria-label="Reading progress"
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow="0"
+      >
+        <span class="reading-progress-bar" id="reading-progress-bar" />
+      </span>
+    )
+  }
+
+  <button
+    type="button"
+    class="pill-btn"
+    data-search-open
+    aria-label="Open search"
+    aria-keyshortcuts="/"
+  >
+    ⌕
+  </button>
+  <button
+    type="button"
+    class="pill-btn"
+    data-theme-toggle
+    aria-label="Toggle colour theme"
+  >
+    <span data-theme-glyph aria-hidden="true">☾</span>
+  </button>
+</header>

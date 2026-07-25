@@ -1,0 +1,38 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { getAllTags } from '../../utils/posts';
+
+const allTags = await getAllTags();
+---
+
+<BaseLayout
+  title="Tags — trace"
+  description="Browse every topic in the archive."
+>
+  <Header variant="inner" backHref="/" />
+
+  <main id="main" tabindex="-1">
+  <div class="tag-header">
+    <h1 class="page-title"><span class="hash">#</span>tags</h1>
+    <span class="count">{allTags.length} in use</span>
+  </div>
+  <p class="tag-blurb">Every topic in the archive. Pick a thread to pull.</p>
+
+  <div class="surface all-tags">
+    <div class="label">All tags</div>
+    <div class="tag-cloud">
+      {
+        allTags.map((t) => (
+          <a class="tag-pill" href={`/tags/${t.name}/`}>
+            #{t.name} <span class="count">{t.count}</span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+  </main>
+
+  <Footer variant="index" />
+</BaseLayout>

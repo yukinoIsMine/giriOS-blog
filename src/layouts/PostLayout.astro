@@ -1,0 +1,167 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from './BaseLayout.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { formatLong, isoDate, readingTime } from '../utils/format';
+import { langOf } from '../utils/lang';
+import type { Post } from '../utils/posts';
+
+export interface Props {
+  post: Post;
+  headings: MarkdownHeading[];
+  prev?: Post | null;
+  next?: Post | null;
+}
+
+const { post, headings, prev, next } = Astro.props;
+const { title, description, pubDate, updatedDate, tags } = post.data;
+const lang = post.data.lang ?? langOf(title, post.body);
+
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const minutes = readingTime(post.body);
+// const ogImage = `/og/${post.id}.png`;
+const ogImage = '/og-default.png';
+---
+
+<BaseLayout
+  title={`${title} — giriOS`}
+  description={description}
+  image={ogImage}
+  article
+  publishedTime={pubDate.toISOString()}
+  tags={tags}
+>
+  <Header variant="inner" progress backHref="/" backLabel="Back to all posts" />
+
+  <main id="main" tabindex="-1">
+    <div class="post-layout">
+      {
+        toc.length > 0 && (
+          <aside class="toc">
+            <nav class="toc-inner" aria-label="On this page">
+              <div class="toc-title">On this page</div>
+              {toc.map((h) => (
+                <a
+                  class={`toc-link depth-${h.depth}`}
+                  href={`#${h.slug}`}
+                  lang={langOf(h.text)}
+                  data-toc-link={h.slug}
+                >
+                  {h.text}
+                </a>
+              ))}
+            </nav>
+          </aside>
+        )
+      }
+
+      <article
+        class="reading-plank"
+        style={toc.length === 0 ? 'grid-column: 1 / -1;' : ''}
+        lang={lang}
+        data-pagefind-body
+      >
+        {
+          tags.length > 0 && (
+            <div class="post-tags">
+              {tags.map((tag) => (
+                <a class="post-tag" href={`/tags/${tag}/`}>
+                  #{tag}
+                </a>
+              ))}
+            </div>
+          )
+        }
+        <h1 class="post-title">{title}</h1>
+        <div class="post-meta">
+          <time datetime={isoDate(pubDate)}>{formatLong(pubDate)}</time>
+          <span aria-hidden="true">·</span>
+          <span>{minutes} min read</span>
+          {
+            updatedDate && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Updated <time datetime={isoDate(updatedDate)}>{formatLong(updatedDate)}</time>
+                </span>
+              </>
+            )
+          }
+        </div>
+
+        <div class="prose">
+          <slot />
+        </div>
+      </article>
+    </div>
+  </main>
+
+  {
+    (prev || next) && (
+      <nav class="prev-next" aria-label="More posts">
+        {prev ? (
+          <a href={`/posts/${prev.id}/`}>
+            <span class="dir">← Previous</span>
+            <span class="headline" lang={langOf(prev.data.title)}>{prev.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+        {next ? (
+          <a class="next" href={`/posts/${next.id}/`}>
+            <span class="dir">Next →</span>
+            <span class="headline" lang={langOf(next.data.title)}>{next.data.title}</span>
+          </a>
+        ) : (
+          <span />
+        )}
+      </nav>
+    )
+  }
+
+  <Footer variant="post" />
+</BaseLayout>
+
+<script>
+  // Reading progress bar
+  const bar = document.getElementById('reading-progress-bar');
+  const wrap = bar?.closest('[role="progressbar"]');
+  function onScroll() {
+    if (!bar) return;
+    const el = document.documentElement;
+    const max = el.scrollHeight - el.clientHeight;
+    const pct = max > 0 ? Math.min(100, Math.max(0, (el.scrollTop / max) * 100)) : 0;
+    bar.style.width = pct + '%';
+    wrap?.setAttribute('aria-valuenow', String(Math.round(pct)));
+  }
+  document.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // TOC scroll-spy: highlight the section currently in view.
+  const links = new Map<string, Element>();
+  document.querySelectorAll('[data-toc-link]').forEach((l) => {
+    links.set(l.getAttribute('data-toc-link')!, l);
+  });
+  const headings = document.querySelectorAll<HTMLElement>(
+    '.prose h2[id], .prose h3[id]',
+  );
+  if (links.size && headings.length && 'IntersectionObserver' in window) {
+    let current = '';
+    const setActive = (id: string) => {
+      if (id === current) return;
+      current = id;
+      links.forEach((l) => l.removeAttribute('aria-current'));
+      links.get(id)?.setAttribute('aria-current', 'true');
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActive(entry.target.id);
+        }
+      },
+      { rootMargin: '-80px 0px -70% 0px', threshold: 0 },
+    );
+    headings.forEach((h) => observer.observe(h));
+  }
+</script>

@@ -1,0 +1,234 @@
+---
+import { getAllTags, getPublishedPosts } from '../utils/posts';
+import { formatMonthYear } from '../utils/format';
+import { langOf } from '../utils/lang';
+
+const tags = (await getAllTags())
+  .sort((a, b) => b.count - a.count)
+  .slice(0, 6);
+
+const recent = (await getPublishedPosts()).slice(0, 3).map((p) => ({
+  title: p.data.title,
+  href: `/posts/${p.id}/`,
+  date: formatMonthYear(p.data.pubDate),
+  lang: p.data.lang ?? langOf(p.data.title),
+}));
+---
+
+<div
+  class="search-scrim"
+  data-search-scrim
+  role="dialog"
+  aria-modal="true"
+  aria-label="Search posts"
+  hidden
+>
+  <div class="search-panel">
+    <div class="search-bar">
+      <span class="glyph" aria-hidden="true">⌕</span>
+      <input
+        type="search"
+        data-search-input
+        placeholder="Search posts…"
+        aria-label="Search posts"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button type="button" class="pill-btn" data-search-close aria-label="Close search">
+        ✕
+      </button>
+    </div>
+
+    <div class="search-results" data-search-results>
+      <!-- Empty state: shown until the visitor types. -->
+      <div class="search-hint" data-search-hint>
+        <div class="lead">Start typing, or jump to a topic:</div>
+        <div class="tag-cloud">
+          {tags.map((t) => (
+            <a class="tag-pill" href={`/tags/${t.name}/`}>#{t.name}</a>
+          ))}
+        </div>
+        {recent.length > 0 && (
+          <>
+            <div class="section">Recent</div>
+            {recent.map((p) => (
+              <a class="recent" href={p.href}>
+                <span class="r-title" lang={p.lang}>{p.title}</span>
+                <span class="r-date">{p.date}</span>
+              </a>
+            ))}
+          </>
+        )}
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ---- Theme toggle (global) ----
+  const root = document.documentElement;
+  function syncGlyph() {
+    const isDark = root.getAttribute('data-theme') !== 'light';
+    document.querySelectorAll('[data-theme-glyph]').forEach((g) => {
+      g.textContent = isDark ? '☾' : '☀';
+    });
+  }
+  syncGlyph();
+  document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      root.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem('theme', next);
+      } catch (_) {}
+      syncGlyph();
+    });
+  });
+
+  // ---- Search overlay ----
+  const scrim = document.querySelector<HTMLElement>('[data-search-scrim]');
+  const input = document.querySelector<HTMLInputElement>('[data-search-input]');
+  const results = document.querySelector<HTMLElement>('[data-search-results]');
+  const hint = document.querySelector<HTMLElement>('[data-search-hint]');
+
+  let pagefind: any = null;
+  let lastFocused: Element | null = null;
+
+  async function loadPagefind() {
+    if (pagefind) return pagefind;
+    try {
+      // Built by `pagefind` after `astro build`; absent in `astro dev`.
+      // Path in a variable so the type-checker/bundler don't try to resolve it.
+      const mod = '/pagefind/pagefind.js';
+      pagefind = await import(/* @vite-ignore */ mod);
+      await pagefind.init();
+    } catch (_) {
+      pagefind = null;
+    }
+    return pagefind;
+  }
+
+  function openSearch() {
+    if (!scrim) return;
+    lastFocused = document.activeElement;
+    scrim.hidden = false;
+    scrim.setAttribute('data-open', 'true');
+    loadPagefind();
+    requestAnimationFrame(() => input?.focus());
+  }
+
+  function closeSearch() {
+    if (!scrim) return;
+    scrim.removeAttribute('data-open');
+    scrim.hidden = true;
+    if (input) input.value = '';
+    showHint();
+    if (lastFocused instanceof HTMLElement) lastFocused.focus();
+  }
+
+  function showHint() {
+    if (hint) hint.hidden = false;
+    results
+      ?.querySelectorAll('[data-search-live]')
+      .forEach((n) => n.remove());
+  }
+
+  function renderMessage(html: string) {
+    if (!results) return;
+    if (hint) hint.hidden = true;
+    results
+      .querySelectorAll('[data-search-live]')
+      .forEach((n) => n.remove());
+    const box = document.createElement('div');
+    box.setAttribute('data-search-live', '');
+    box.style.padding = '22px 18px';
+    box.innerHTML = html;
+    results.appendChild(box);
+  }
+
+  async function runSearch(query: string) {
+    if (!query.trim()) {
+      showHint();
+      return;
+    }
+    const pf = await loadPagefind();
+    if (!pf) {
+      // In dev the index genuinely doesn't exist yet; in production its absence
+      // is a fault, and the reader should get a way forward, not a build hint.
+      renderMessage(
+        import.meta.env.DEV
+          ? '<div style="font-size:13px;color:var(--ink-faint);">The search index is only built by <code>npm run build</code> — use <code>npm run preview</code> to test it.</div>'
+          : '<div style="font-size:14px;color:var(--ink-soft);">Search is unavailable right now. You can browse by tag from the <a href="/tags/" style="color:var(--accent);">tags page</a> instead.</div>',
+      );
+      return;
+    }
+    const search = await pf.search(query);
+    if (!search.results.length) {
+      renderMessage(
+        `<div style="font-family:var(--font-serif);font-size:20px;color:var(--ink);margin-bottom:6px;">Nothing for “${escapeHtml(
+          query,
+        )}” — yet.</div><p style="font-size:14px;color:var(--ink-soft);margin:0;">Try a broader term, or browse the tags.</p>`,
+      );
+      return;
+    }
+    const top = await Promise.all(
+      search.results.slice(0, 6).map((r: any) => r.data()),
+    );
+    if (hint) hint.hidden = true;
+    results
+      ?.querySelectorAll('[data-search-live]')
+      .forEach((n) => n.remove());
+    const wrap = document.createElement('div');
+    wrap.setAttribute('data-search-live', '');
+    wrap.style.padding = '10px 8px';
+    wrap.innerHTML = top
+      .map((d: any) => {
+        const url = d.url.replace(/index\.html$/, '').replace(/\.html$/, '');
+        return `<a class="recent" href="${url}" style="display:block;padding:12px;">
+            <div style="display:flex;align-items:baseline;gap:10px;">
+              <span class="r-title">${escapeHtml(d.meta?.title ?? url)}</span>
+            </div>
+            <div style="font-size:13px;color:var(--ink-soft);line-height:1.5;margin-top:6px;">${d.excerpt}</div>
+          </a>`;
+      })
+      .join('');
+    results?.appendChild(wrap);
+  }
+
+  function escapeHtml(s: string) {
+    return s.replace(/[&<>"']/g, (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
+    );
+  }
+
+  let debounce: number | undefined;
+  input?.addEventListener('input', () => {
+    window.clearTimeout(debounce);
+    debounce = window.setTimeout(() => runSearch(input.value), 180);
+  });
+
+  document.querySelectorAll('[data-search-open]').forEach((btn) => {
+    btn.addEventListener('click', openSearch);
+  });
+  document.querySelectorAll('[data-search-close]').forEach((btn) => {
+    btn.addEventListener('click', closeSearch);
+  });
+  scrim?.addEventListener('click', (e) => {
+    if (e.target === scrim) closeSearch();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const typing =
+      document.activeElement instanceof HTMLInputElement ||
+      document.activeElement instanceof HTMLTextAreaElement;
+    if (e.key === 'Escape' && scrim?.hasAttribute('data-open')) {
+      closeSearch();
+    } else if (e.key === '/' && !typing) {
+      e.preventDefault();
+      openSearch();
+    } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openSearch();
+    }
+  });
+</script>
