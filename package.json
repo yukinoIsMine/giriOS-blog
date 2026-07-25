@@ -9,11 +9,14 @@
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist && npm run prune:pagefind",
     "prune:pagefind": "rm -f dist/pagefind/pagefind-*ui*.js dist/pagefind/pagefind-*ui*.css dist/pagefind/pagefind-highlight.js",
-    "preview": "astro preview",
+    "preview": "npm run build && wrangler dev",
     "check": "astro check && tsc --noEmit",
-    "astro": "astro"
+    "astro": "astro",
+    "generate-types": "wrangler types",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
+    "@astrojs/cloudflare": "^14.1.4",
     "@astrojs/mdx": "^7.0.3",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.3",
@@ -22,6 +25,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.9",
     "pagefind": "^1.5.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "wrangler": "^4.114.0"
   }
 }
